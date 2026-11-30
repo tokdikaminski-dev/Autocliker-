@@ -1,0 +1,36 @@
+name: Build Wedkarz
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'AutoWedkarz.zip'
+      - '.github/workflows/build-wedkarz.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Accept licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Unpack project (clean)
+        run: |
+          rm -rf AutoWedkarz
+          unzip -oq AutoWedkarz.zip
+          chmod -R u+w AutoWedkarz
+          echo "android.useAndroidX=true" >> AutoWedkarz/gradle.properties
+          ls AutoWedkarz
+      - name: Build
+        working-directory: AutoWedkarz
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoWedkarz-apk
+          path: AutoWedkarz/app/build/outputs/apk/debug/*.apk
+          
